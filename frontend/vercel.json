@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://resume-checker-backend.onrender.com/api/:path*"
+    }
+  ]
+}

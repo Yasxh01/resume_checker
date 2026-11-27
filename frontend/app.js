@@ -17,8 +17,9 @@
 
 'use strict';
 
-// Config
-const API_BASE = '';
+// Config: Defaults to relative /api for same-origin or Vercel proxy rewrite.
+// If deployed standalone, can also be customized via localStorage or window.API_BASE.
+const API_BASE = (typeof window !== 'undefined' && (localStorage.getItem('recruitiq_api_base') || window.API_BASE)) || '';
 
 // Layer metadata: label, color, key
 const LAYERS = [
@@ -128,13 +129,14 @@ async function checkApiHealth() {
 }
 
 function showApiOfflineWarning() {
-  const banner = document.createElement('div');
+  if (document.getElementById('apiOfflineBanner')) return;
   const warning = document.createElement('div');
+  warning.id = 'apiOfflineBanner';
   warning.style.cssText = `
-    background: rgba(233,30,140,0.1);
-    border: 1px solid rgba(233,30,140,0.3);
-    color: #e91e8c;
-    padding: 0.75rem 1.5rem;
+    background: rgba(233,30,140,0.15);
+    border-bottom: 1px solid rgba(233,30,140,0.3);
+    color: var(--text-primary);
+    padding: 0.65rem 1.5rem;
     text-align: center;
     font-size: 0.82rem;
     font-weight: 600;
@@ -143,11 +145,27 @@ function showApiOfflineWarning() {
     top: 0;
     left: 0;
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    backdrop-filter: blur(6px);
   `;
   warning.innerHTML = `
-    ⚠️ FastAPI backend not running. <button onclick="this.parentElement.remove()" style="margin-left:1rem;background:rgba(0,0,0,0.2);border:none;color:var(--text-primary);padding:0.2rem 0.5rem;border-radius:4px;cursor:pointer;">Dismiss</button>
+    <span>⚠️ FastAPI backend not connected (${API_BASE || 'current origin'}).</span>
+    <button id="setApiBaseBtn" style="background:var(--accent-purple);border:none;color:#fff;padding:0.25rem 0.6rem;border-radius:4px;cursor:pointer;font-size:0.78rem;font-weight:600;">Configure Backend URL</button>
+    <button onclick="this.parentElement.remove()" style="margin-left:0.5rem;background:rgba(0,0,0,0.2);border:none;color:var(--text-primary);padding:0.2rem 0.5rem;border-radius:4px;cursor:pointer;">Dismiss</button>
   `;
   document.body.insertBefore(warning, document.body.firstChild);
+
+  document.getElementById('setApiBaseBtn')?.addEventListener('click', () => {
+    const current = localStorage.getItem('recruitiq_api_base') || '';
+    const entered = prompt('Enter your Render Backend URL (e.g., https://resume-checker-backend.onrender.com):', current);
+    if (entered !== null) {
+      localStorage.setItem('recruitiq_api_base', entered.trim().replace(/\\/$/, ''));
+      window.location.reload();
+    }
+  });
 }
 
 async function loadJdTemplates() {
